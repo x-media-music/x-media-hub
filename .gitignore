@@ -66,3 +66,9 @@ website-partybands24-vorschau/
 
 # --- Seit 02.12.2026: Sicherungskopien von Live-Seiten bleiben lokal ---
 _SICHERUNG-*/
+# Weitere eigenstaendige Repos (Zweige von xmedia24-website) — nicht in die Klammer
+website-xmedia24-bandfinder/
+website-xmedia24-redesign/
+website-partybands24-vorschau/
+mcp-crm-server/
+mcp-crm-server_SICHERUNG_*/
