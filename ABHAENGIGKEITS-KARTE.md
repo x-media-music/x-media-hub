@@ -45,11 +45,11 @@ Live-Adresse: `https://ivory-lapwing-435564.hostingersite.com`
 
 Am 19.09.2026 wurde der gesamte Projektordner durchsucht. Es gibt genau **drei** Aufrufer:
 
-| Wer | Was er aufruft | Darf gesperrt werden? |
+| Wer | Was er aufruft | Stand seit 19.09.2026 |
 |---|---|---|
-| **Dirk / Team im Browser** | `/` und alle Unterseiten | **Ja** — genau das ist das Ziel des Passwortschutzes |
-| **Endkunden mit Exposé-Link** | `/exposes/expose-*.html` (22 Stück) | **NEIN** — steht in verschickten Angeboten und Verträgen |
-| **Endkunden mit Auswahl-Link** | `/auswahl.html?token=…` | **NEIN** — steht in verschickten Band-Auswahl-Mails |
+| **Dirk im Browser** | `/` und alle Unterseiten | **passwortgeschützt** (Basic Auth) |
+| **Endkunden mit Exposé-Link** | `/exposes/expose-*.html` (22 Stück) | **offen** — steht in verschickten Angeboten und Verträgen |
+| **Endkunden mit Auswahl-Link** | `/auswahl.html?token=…` | **offen** — steht in verschickten Band-Auswahl-Mails |
 
 Beide Kundenlinks werden vom CRM selbst erzeugt, in `crm-source.html` Zeile 6107–6145:
 die Konstante `SITE` setzt die Adresse davor. Sie landen per Mail beim Veranstalter und
@@ -106,7 +106,7 @@ dieser Systeme diese Adresse jemals aufruft.
 
 ---
 
-## ⚠️ Offener Befund vom 19.09.2026: `auswahl.html` ist live nicht vorhanden
+## ✅ Erledigt am 19.09.2026: `auswahl.html` war live nicht vorhanden
 
 **Was festgestellt wurde:** `https://ivory-lapwing-435564.hostingersite.com/auswahl.html`
 liefert nicht die Auswahl-Seite, sondern die CRM-Oberfläche (1.154.590 Bytes — exakt die
@@ -122,10 +122,24 @@ bekommt kein Fehlerbild, sondern **die interne CRM-Oberfläche** — ohne Anmeld
 bis heute keine gibt. Zuletzt wurden solche Links am **04.05.2026** verschickt (5 Stück laut
 Datenbank-Sicherung).
 
-**Warum das hier steht:** Es ist gleichzeitig ein Argument **für** den Passwortschutz
-(er würde genau diese Tür schließen) und eine Aufgabe, die **vorher** geklärt sein muss —
-sonst sperrt der Schutz eine Seite aus, die ohnehin schon fehlt, und niemand merkt den
-Unterschied. Siehe `crm/PLAN-PASSWORTSCHUTZ-2026-04-29.md`, Abschnitt 3.8 d.
+**Behoben am 19.09.2026.** Dirk hat entschieden, die Funktion zu behalten. Umgesetzt:
+
+- `CRM-Deploy.command` packt jetzt `index.html`, `auswahl.html`, `exposes/` **und**
+  `.htaccess` — mit einem Wächter, der abbricht, wenn `auswahl.html` fehlt, und einer
+  Sofort-Kontrolle von vier Adressen nach dem Deploy.
+- Deploy gelaufen, alle vier Kontrollen auf OK. `auswahl.html` ist mit 16.932 Bytes
+  wieder auf dem Server, `.htaccess` unverändert bei 344 Bytes, 22 Exposés unverändert.
+- Im Browser gegengeprüft: Der Kunde sieht wieder die Band-Auswahl, nicht das CRM.
+
+**Warum die Datei überhaupt verschwand — jetzt belegt:** Ein Hostinger-Deploy entfernt
+normale Dateien, die nicht im Paket stecken; versteckte Dateien wie `.htaccess` bleiben
+liegen. Deshalb hat die `.htaccess` alle Deploys überlebt und `auswahl.html` nicht.
+**Regel: Alles, was live bleiben soll, muss ins Deploy-Paket.**
+
+**Die Offenheit des CRM ist seit 19.09.2026 geschlossen.** Die Startseite, `/index.html`
+und alle Deeplinks verlangen jetzt ein Passwort (Basic Auth, ein Zugang:
+`info@xmedia24.com`). Die beiden Kundenpfade — `auswahl.html` und `exposes/` — bleiben
+bewusst offen. Details und die Rückbau-Anleitung: `crm/PLAN-PASSWORTSCHUTZ-2026-04-29.md`.
 
 ---
 
@@ -133,54 +147,59 @@ Unterschied. Siehe `crm/PLAN-PASSWORTSCHUTZ-2026-04-29.md`, Abschnitt 3.8 d.
 
 | Was | Sicherung | Stand | Zurücksetzen dauert |
 |---|---|---|---|
-| **CRM-Code** | GitHub `x-media-music/xmedia-crm` | Commit `136fdeb` vom 25.08.2026, deckungsgleich mit `origin/main`, 0 offene Stände | Minuten |
+| **CRM-Code** | GitHub `x-media-music/xmedia-crm` | Commit `d91f22e` vom 19.09.2026, deckungsgleich mit `origin/main` | Minuten |
 | **CRM-Code (Handsicherungen)** | `crm/backups/` | 6 Stände, März–August 2026 | Minuten |
-| **Datenbank** | `x-media/_DB-Sicherung/` | ⚠️ **nur 2 Stände** (25.08. und 07.09.) statt der eingerichteten 7 rollierenden | Stunden |
+| **Datenbank** | `x-media/_DB-Sicherung/` | 25.08., 07.09., 19.09. — Automatik läuft wieder, füllt sich auf 7 rollierende Stände | Stunden |
 | **Live-Server** | Hostinger-Backup im hPanel | nicht von hier prüfbar — vor jedem Eingriff im Panel nachsehen | 5–15 Min |
-| **`.htaccess` (live)** | ⚠️ **keine** — existiert nur auf dem Server, nicht lokal, nicht in Git | — | nicht möglich |
-| **MCP-Server** | eigenes Git + Kopie `mcp-crm-server_SICHERUNG_2026-09-15` | 15.09.2026 | Minuten |
+| **`.htaccess` (live)** | seit 19.09.2026 in `crm/.htaccess`, byte-genau (344 B) über die Hostinger-API geholt | 19.09.2026 | Minuten |
+| **MCP-Server** | eigenes Git + Kopie `mcp-crm-server_SICHERUNG_2026-09-15` | Commit `33ca6e2` vom 19.09.2026 | Minuten |
+| **x-media-Klammer** | GitHub `x-media-music/x-media-hub` | Commit `8bac205` vom 19.09.2026 — seit heute in der Automatik | Minuten |
 | **Websites (5)** | je eigenes Git-Repo | alle versioniert | Minuten |
 | **n8n-Workflows** | Git `xmedia-n8n-workflows` + `_n8n-Sicherung/` | siehe Repo | Minuten |
 
-### Drei Lücken, die auffallen
+### Lücken — Stand 19.09.2026, 11:15 Uhr
 
-1. **Die laufende `.htaccess` ist nirgends gesichert.** Sie steuert Deeplinks, den
-   Exposé-Bypass und die Cache-Header — und existiert nur auf dem Hostinger-Server.
-   Geht sie verloren, muss sie aus einer fünf Monate alten Doku rekonstruiert werden.
-2. **Die automatischen Sicherungen stehen — Ursache am 19.09.2026 gefunden.**
-   In `crm/.git/` **und** in `x-media/.git/` liegt je eine hängengebliebene Sperrdatei
-   (`index.lock`), beide vom **07.09.2026, 08:20 Uhr**. Solange sie da ist, scheitert
-   jeder schreibende Git-Vorgang in diesem Ordner.
+1. ~~**Die laufende `.htaccess` ist nirgends gesichert.**~~ **ERLEDIGT am 19.09.2026.**
+   Über die Hostinger-API (`GET /api/hosting/v1/accounts/{user}/domains/{domain}/files/content`,
+   Parameter `path`) byte-genau geholt und als `crm/.htaccess` abgelegt. Inhalt stimmt
+   aufs Zeichen mit dem im April abgelesenen Stand überein. Liegt ab jetzt in Git und
+   im Deploy-Paket.
 
-   Das Sicherungsskript hat für genau diesen Fall einen Wächter eingebaut, der alte
-   Sperren wegräumt (Wächter 5, seit 25.08.2026). Dass die Sperre trotzdem zwölf Tage
-   liegen geblieben ist, heißt: **das Skript wurde seit dem 07.09. nicht mehr
-   ausgeführt** — der Hintergrunddienst läuft also nicht.
+   > Nebenbei geklärt: `robots.txt` ist **keine** Datei auf dem Server. Hostinger liefert
+   > sie für `*.hostingersite.com`-Vorschauadressen selbst aus. Deshalb nicht ins
+   > Deploy-Paket aufnehmen — sonst legt man eine Datei an, die es vorher nicht gab.
+2. ~~**Die automatischen Sicherungen stehen.**~~ **ERLEDIGT am 19.09.2026.**
+   Ursache war eine hängengebliebene Sperrdatei (`index.lock`) vom 07.09.2026 in
+   `crm/.git/` und `x-media/.git/`, zusammen mit einem nicht laufenden Hintergrunddienst.
 
-   **Woher die Sperre kam — am 19.09.2026 reproduziert:** Führt eine Cowork-Sitzung in
-   diesen Ordnern einen Git-Befehl aus, legt Git das Schild an, darf es danach aber nicht
-   selbst entfernen (die Sitzung hat auf den gemounteten Ordnern standardmäßig kein
-   Löschrecht). Schon ein reines `git status` genügt. Genau so entstand die Sperre vom
-   07.09., und genau so ist sie am 19.09. versehentlich noch einmal entstanden.
-   **Regel daraus: aus Cowork heraus keine Git-Befehle in diesen Ordnern** — lesen ja,
-   aber über `cat`, `grep` und Co., nicht über `git`.
+   **Woher die Sperre kam — reproduziert:** Führt eine Cowork-Sitzung in diesen Ordnern
+   einen Git-Befehl aus, legt Git das Schild an, darf es danach aber nicht selbst
+   entfernen (die Sitzung hat auf gemounteten Ordnern kein Löschrecht). Schon ein reines
+   `git status` genügt. **Regel daraus: aus Cowork heraus keine Git-Befehle in diesen
+   Ordnern** — lesen ja, aber über `cat`, `grep` und Co., nicht über `git`.
 
-   Erschwerend: Es gibt zwei Einrichtungs-Skripte, die denselben Dienstnamen
-   (`com.xmedia.crm-git-backup`) überschreiben —
-   `CRM-Schritt-3-Backup-Einrichten.command` (richtig: 5×/Tag + beim Anmelden + Datenbank)
-   und `Install-CRM-Daily-Backup.command` (veraltet: nur 20:00 Uhr, ohne MCP-Server und
-   ohne Datenbank). Wer zuletzt geklickt hat, bestimmt den Zeitplan.
+   **Behoben durch:** `CRM-Schritt-3-Backup-Einrichten.command` einmal ausgeführt.
+   Ergebnis: Zeitpläne neu gesetzt (5×/Tag + beim Anmelden, Datenbank 20:30), Sperren
+   entfernt, CRM `d91f22e` und MCP-Server `33ca6e2` nach GitHub übertragen, Datenbank
+   vom 19.09. gesichert (39 Tabellen, 6.490 Zeilen).
 
-   **Behebung:** einmal `CRM-Schritt-3-Backup-Einrichten.command` doppelklicken. Es setzt
-   den richtigen Zeitplan, räumt die Sperre weg, sichert alles Offene und zeigt am Ende,
-   ob die Aufgaben aktiv sind.
+   **Stolperfalle entschärft:** Es gab zwei Einrichtungs-Skripte, die denselben
+   Dienstnamen (`com.xmedia.crm-git-backup`) überschreiben. Das veraltete
+   `Install-CRM-Daily-Backup.command` (nur 20:00, ohne MCP-Server, ohne Datenbank) liegt
+   seit 19.09.2026 in `_ALT-nicht-benutzen/` mit einer Begründung daneben. **Richtig ist
+   immer `CRM-Schritt-3-Backup-Einrichten.command`.**
 
-3. **Die x-media-Klammer ist in keiner Automatik.** `backup-alle.command` sichert nur
-   `crm/` und `mcp-crm-server/`. Der Ordner `x-media/` selbst ist ein eigenes Git-Repo
-   (mit `CLAUDE.md`, `README.md`, dieser Karte) und wird von niemandem automatisch
-   gesichert. Eigene Aufgabe.
+3. ~~**Die x-media-Klammer ist in keiner Automatik.**~~ **ERLEDIGT am 19.09.2026.**
+   Neu: `backup-klammer-git.command`, eingehängt in `backup-alle.command`. Der Ordner
+   läuft jetzt im selben Rhythmus mit. Erster Stand: `8bac205`, 21 Dateien.
 
----
+   Das Skript hat als einziges eine **Geheimnis-Bremse**: Vor dem Übertragen prüft es
+   Dateinamen und Dateitext auf Zugangsdaten und bricht ab, statt sie hochzuladen — weil
+   in diesem Ordner `API-KEYS.md`, Datenbank-Auszüge und n8n-Sicherungen liegen.
+
+   > Hinweis für später: Das Suchmuster im Skript ist absichtlich aus zwei Hälften
+   > zusammengesetzt. Steht es am Stück im Text, findet sich das Skript beim Sichern
+   > selbst und schlägt Fehlalarm (passiert am 19.09.2026). Nicht „aufräumen".
 
 ## Vor jedem CRM-Eingriff: die vier Fragen
 

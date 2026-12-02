@@ -60,3 +60,9 @@ Claude outputs/
 mcp-crm-server/
 # Sicherungskopie, 39 MB inkl. node_modules
 mcp-crm-server_SICHERUNG_*/
+
+# Lokale Vorschau-Kopie (partybands24 Test-Zweig)
+website-partybands24-vorschau/
+
+# --- Seit 02.12.2026: Sicherungskopien von Live-Seiten bleiben lokal ---
+_SICHERUNG-*/

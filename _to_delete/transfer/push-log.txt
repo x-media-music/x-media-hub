@@ -1,0 +1,26 @@
+================ website-hofbraeu-regiment
+Already up to date.
+ messages/de.json                                   |   3 +-
+ messages/en.json                                   |   3 +-
+ .../[locale]/veranstalter/anfrage/AnfrageForm.tsx  | 116 +++++++++++++++------
+ src/lib/validation.ts                              |  83 ++++++++++++---
+ 4 files changed, 159 insertions(+), 46 deletions(-)
+[main 9abc27c] fix(anfrage): Formular scheitert nie mehr stumm (maxLength aus Schema, Fehleranzeigen, onInvalid-Netz, Nachricht 5000)
+ 4 files changed, 159 insertions(+), 46 deletions(-)
+To https://github.com/x-media-music/website-hofbraeu-regiment.git
+   73495b4..9abc27c  main -> main
+OK gepusht: 9abc27c fix(anfrage): Formular scheitert nie mehr stumm (maxLength aus Schema, Fehleranzeigen, onInvalid-Netz, Nachricht 5000)
+================ website-vips-partyband
+Already up to date.
+ messages/de.json                                   |   3 +-
+ messages/en.json                                   |   3 +-
+ .../[locale]/veranstalter/anfrage/AnfrageForm.tsx  | 116 +++++++++++++++------
+ src/lib/validation.ts                              |  77 +++++++++++---
+ 4 files changed, 156 insertions(+), 43 deletions(-)
+[main 1be3a18] fix(anfrage): Formular scheitert nie mehr stumm (maxLength aus Schema, Fehleranzeigen, onInvalid-Netz, Nachricht 5000)
+ 4 files changed, 156 insertions(+), 43 deletions(-)
+To https://github.com/x-media-music/website-vips-partyband.git
+   74b6dec..1be3a18  main -> main
+OK gepusht: 1be3a18 fix(anfrage): Formular scheitert nie mehr stumm (maxLength aus Schema, Fehleranzeigen, onInvalid-Netz, Nachricht 5000)
+
+FERTIG - beide Repos gepusht.

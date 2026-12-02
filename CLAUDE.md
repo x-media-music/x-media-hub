@@ -28,6 +28,7 @@ Skills referenzieren ggf. noch alte Dropbox-Pfade. **Diese Tabelle hat Vorrang**
 | Skill | Hinweis |
 |---|---|
 | `xmedia-newsletter-project` | **veraltet** — beschreibt nur den Plan vom 15.03.2026, nicht den Ist-Zustand. Brevo ist inzwischen produktiv → siehe `xmedia-brevo` Skill. |
+| `band-expose-generator` | **veraltet seit 18.11.2026** — Exposés entstehen im CRM, Link `xmedia24.com/expose/{slug}`. Siehe `crm/PROTOKOLL-2026-11-18-Exposes-Auswahl-Preisinfo-Pipeline.md` und `crm/skill-updates/2026-11-18-…`. |
 | `crm-newsletter` | **DEPRECATED** — beschreibt den CRM-internen Block-Editor, der nicht mehr genutzt wird. Newsletter laufen über Brevo. Code im CRM existiert noch, soll aber nicht weiterentwickelt werden. |
 | ~~`xmedia-n8n` Abschnitt 11~~ | **ERLEDIGT 03.09.2026.** Die Warnung war selbst falsch: Der Skill hat die Brevo-Sync-Workflows nie als defekt beschrieben, sondern den Fix vom 05.05.2026 als historischen Kontext dokumentiert. Skill am 03.09. überarbeitet (Cloud gekündigt, Dropbox-Pfade, Rollback). |
 | `crm-architektur` Backup-Diagramm | **Pfade veraltet** — der "lokale Dateien"-Pfad ist nicht mehr `~/Library/CloudStorage/Dropbox/...`, sondern `~/Documents/Claude/Projects/x-media/crm/`. |
@@ -131,6 +132,7 @@ Die Sub-Repos haben **eigene** GitHub-Repos und werden dort separat gesichert �
 | **website-oktoberfestbands24** | `~/Documents/Claude/Projects/x-media/website-oktoberfestbands24/` | `x-media-music/oktoberfestbands24` (privat) | `oktoberfestbands24.de` | Next.js 16 + React 19 + Supabase + Tailwind 4. Live seit ~13.04.2026. |
 | **website-partybands24** | `~/Documents/Claude/Projects/x-media/website-partybands24/` | `x-media-music/partybands24` (privat) | `partybands24.de` | identischer Stack. Live seit ~13.04.2026. |
 | **website-hofbraeu-regiment** | `~/Documents/Claude/Projects/x-media/website-hofbraeu-regiment/` | `x-media-music/website-hofbraeu-regiment` (privat) | **`hofbraeu-regiment.de` — live seit DNS-Cutover 17.06.2026** | Next.js 16 + React 19 + Tailwind 4 + i18n DE/EN. Eigener DOI-Flow für Reservisten (Brevo direkt + HMAC-Token). Skill: `xmedia-hofbraeu-regiment`. Master-Doku: `~/Documents/Claude/Projects/hofbraeu-regiment 2026/PROJEKT-DOKUMENTATION.md` |
+| **website-vips-partyband** | `~/Documents/Claude/Projects/x-media/website-vips-partyband/` | `x-media-music/website-vips-partyband` (privat) | **`vips-partyband.de` — live** | Next.js 16 + React 19 + Tailwind 4 + i18n DE/EN, Code-Zwilling von HBR (Anfrage-/Reservisten-Formular identisch aufgebaut → Fixes immer in BEIDEN Repos). Hostinger Auto-Deploy bei Push auf `main`. |
 | **xmedia-gsc-mcp** | `~/Documents/Claude/Projects/x-media/tools/gsc-mcp/` | `x-media-music/xmedia-gsc-mcp` (privat) | (lokales Python-Tool) | Google Search Console MCP-Server für SEO-Monitoring der Landingpages |
 
 ### 🟢 In Entwicklung / Pause
@@ -146,7 +148,7 @@ Die Sub-Repos haben **eigene** GitHub-Repos und werden dort separat gesichert �
 | Projekt | Plattform | Integration | Migration |
 |---|---|---|---|
 | **hofbraeu-regiment.de** | ~~WordPress (Avada)~~ → **Next.js, migriert** | CF7-Formular → n8n → Supabase; iCal-Feed Band-ID 22 | ✅ **abgeschlossen.** DNS-Cutover 17.06.2026, Domain zeigt auf die Next.js-App (Hostinger). Alte WP-Installation liegt nur noch als Backup (mind. 90 Tage, siehe `DECOMMISSIONING-Runbook.md`) — **nicht mehr die Live-Seite**. Ab hier gilt die Zeile in „Live-Landingpages" oben. |
-| **vips-partyband.de** | WordPress (extern) | CF7-Formular → n8n → Supabase; iCal-Feed Band-ID 25 | ⏳ Migration nach HBR-Vorbild geplant. Schritt-für-Schritt: `~/Documents/Claude/Projects/hofbraeu-regiment 2026/VIPS-PARTYBAND-Blueprint.md` |
+| **vips-partyband.de** | ~~WordPress~~ → **Next.js, migriert** | Anfrageformular → `/api/anfrage` → n8n `cf7-lead` → Supabase; iCal-Feed Band-ID 25 | ✅ **abgeschlossen** (nach HBR-Vorbild, Blueprint: `~/Documents/Claude/Projects/hofbraeu-regiment 2026/VIPS-PARTYBAND-Blueprint.md`). Live als Next.js-App auf Hostinger, Repo `website-vips-partyband`. Ab hier gilt die Zeile in „Live-Landingpages“ oben. *(korrigiert 21.09.2026)* |
 
 ---
 
@@ -172,6 +174,16 @@ Die Sub-Repos haben **eigene** GitHub-Repos und werden dort separat gesichert �
 10. **Credentials niemals in den Code committen.** Immer per `.env.local` oder über Symlink zu `API-KEYS.md`.
 11. **Supabase Service Role Key niemals im Frontend** — nur in n8n-Workflows oder Edge Functions.
 12. **Brevo-API-Keys niemals in Code, HTML, GitHub-Repos oder Markdown** — Brevo-Key lebt in n8n-Credentials, Claude-Desktop-Config (lokal) und im VPS-Env.
+13. **Formulare dürfen nie stumm scheitern.** Jede Validierungsregel braucht eine sichtbare Fehleranzeige, `handleSubmit` immer mit `onInvalid`-Sammelfehler, Längengrenzen als `maxLength` aus dem Schema ableiten. Muster: `website-hofbraeu-regiment/src/lib/validation.ts` (Kopfkommentar) — zweimal (25.08. und 21.09.2026) gingen dadurch Anfragen verloren.
+14. **⚠️ Ab 30.10.2026: jede neue Tabelle in `public` braucht GRANTs in derselben Migration.** Supabase stellt zum **30.10.2026** die automatische Data-API-Freigabe für neue Tabellen im `public`-Schema ab (Mail `noreply@supabase.com` an info@, 23.09.2026 15:12 · https://github.com/orgs/supabase/discussions/45329). **Bestandstabellen sind NICHT betroffen** — alle bestehenden Grants bleiben, CRM, Websites, Pilot und Buchhaltung laufen unverändert. Ab dem Stichtag ist eine **neu angelegte** Tabelle ohne `GRANT` über die Data API nicht erreichbar (*permission denied*) — gilt auch für Migrationen, Preview-Branches und `supabase db reset`. Betrifft **beide Projekte**: `vrntqlmrxlbnhetskwjw` (CRM/Websites/Creative Studio) und `hsvpjtpzsnfdpibdkxut` (Pilot/Buchhaltungsassistent). ⚠️ **`service_role` braucht den Grant ebenfalls** — sonst laufen n8n-Workflows und die `bh_*`-Scripts bei neuen Tabellen still ins Leere. Standardblock, direkt hinter jedes `create table`:
+
+    ```sql
+    grant select                         on public.<tabelle> to anon;
+    grant select, insert, update, delete on public.<tabelle> to authenticated;
+    grant select, insert, update, delete on public.<tabelle> to service_role;
+    ```
+
+    RLS bleibt davon unberührt und ersetzt den Grant nicht — beides ist nötig. Vor dem 30.10. prüfen: Migrations-Vorlagen beider Projekte und die Stellen, an denen per `mcp__…__apply_migration` Tabellen angelegt werden. Freigegebene Tabellen kontrollieren: Dashboard → Project → Integrations → Data API → Settings.
 
 ---
 
@@ -256,7 +268,7 @@ Wenn Claude an einem Projekt arbeitet, sollten zusätzlich zu dieser Datei diese
 | Geschäftsmail-Versand aus CRM | `crm-email-kampagnen` (EmailSendView bleibt aktiv) | `xmedia-crm` |
 | Band-Exposés | `band-expose-generator` | `xmedia-crm` |
 | **Hofbräu-Regiment-Site** (`hofbraeu-regiment.de`) | **`xmedia-hofbraeu-regiment`** | `xmedia-website` (Pattern-Vorlage), `xmedia-brevo` (DOI-Liste 8), `crm-anfragen` (Datenfluss) |
-| **VIPS-Partyband-Migration** | `xmedia-hofbraeu-regiment` (als Vorlage) + `VIPS-PARTYBAND-Blueprint.md` | `xmedia-website`, `xmedia-brevo` |
+| **VIPS-Partyband-Site** (`vips-partyband.de`) | `xmedia-hofbraeu-regiment` (als Vorlage) + `VIPS-PARTYBAND-Blueprint.md` | `xmedia-website`, `xmedia-brevo` |
 | SEO | `marketing:seo-audit` (allgemein) | — |
 
 ### ⚠️ Veraltete Skills (nicht mehr verwenden)
@@ -280,6 +292,7 @@ Diese Punkte sind nicht akut blockierend, sollten aber bei Gelegenheit angegange
 6. **Code-Aufräumen im CRM:** `NewsletterEditorView` und zugehörige Tabellen (`newsletter_templates`) sind im Code, werden aber nicht mehr genutzt. Optional bei nächster größerer Überarbeitung entfernen.
 7. **Brevo-Projekt versionieren:** Aktuell nicht in Git. Bei Phase 2 der Migration: privates Repo `x-media-music/xmedia-brevo` anlegen (Workflow-JSONs und Python-Skripte; Newsletter-HTMLs nach Bedarf).
 8. **Brevo Phase D:** Webhook-Receiver Brevo → CRM (Bounces, Unsubscribes setzen `newsletter_opt_in=false`). Konzept steht in `xmedia-brevo/references/n8n-sync-workflows.md`.
+9. **⏰ FRIST 30.10.2026 — Supabase-GRANTs in die Migrations-Vorlagen einbauen** (Goldene Regel 14). Als einziger Punkt dieser Liste **terminiert**: danach entsteht bei jeder neu angelegten Tabelle ohne Grant ein *permission denied* über die Data API, und bei `service_role` brechen dadurch n8n-Workflows und die `bh_*`-Scripts. Zu tun: Grant-Block in die Migrations-Vorlagen von `vrntqlmrxlbnhetskwjw` und `hsvpjtpzsnfdpibdkxut` aufnehmen, `crm-rebuild` und `buchhaltungsassistent` gegenprüfen. Bestand ist nicht betroffen. Wiedervorlage im operativen Hub: `business_hub_Dirk_STARTER/Aufgaben/wiedervorlagen.md`, **fällig 12.10.2026** — bewusst vorgezogen, weil Dirk vom **17.–30.10.2026 auf Sardinien** ist und der Stichtag genau auf den letzten Reisetag fällt. Nachholtermine 21.10. und 27.10., Kalendereinträge im Apple-Kalender „Dirk". **Die Arbeit soll vor dem 17.10. erledigt sein** — was danach liegt, ist Rückfallebene, nicht Plan.
 
 ---
 
