@@ -1,0 +1,35 @@
+#!/bin/bash
+# V.I.P.S. Partyband: eigene Seite /veranstalter-airbag (DE + EN), 03.12.2026, Freigabe Dirk.
+#  - Badge, Hinweis-Kasten und Kachel verlinken jetzt auf die eigene Seite statt auf xmedia24.com
+#  - Footer-Link "Veranstalter-Airbag", Eintrag in der Sitemap
+#  - Handout (PDF) immer neueste Version aus dem CRM
+#  - Ein/Aus weiterhin nur im CRM; ausgeschaltet leitet die Seite auf /veranstalter weiter
+# Formulare, API, Termine, Datenbank und n8n sind NICHT geändert.
+# Weg: Mac -> GitHub (main) -> Hostinger baut automatisch. Rückweg: git revert des Commits.
+# Nur EINE Website gleichzeitig deployen (Hostinger-Prozesslimit).
+# Nach Erfolg benennt sich dieses Skript selbst in .erledigt um.
+BASE="$HOME/Documents/Claude/Projects/x-media"
+REPO="$BASE/website-vips-partyband"
+LOG="$REPO/_veranstalter-airbag.log"
+EXPECT=2c652b8fa2fd6d77655a8f014787f043794b469c
+SELF="$0"
+{
+echo "=== VERANSTALTER-AIRBAG-SEITE $(date) ==="
+cd "$REPO" || { echo "Ordner fehlt"; exit 1; }
+find .git -name "*.lock" -mmin +5 -print -delete 2>/dev/null
+[ "$(git branch --show-current)" = "main" ] || { echo "ABBRUCH: nicht auf Branch main."; exit 1; }
+git fetch origin || { echo "ABBRUCH: GitHub nicht erreichbar"; exit 1; }
+[ "$(git rev-parse origin/main)" = "$EXPECT" ] || { echo "ABBRUCH: Auf GitHub gibt es neuere Änderungen. Nichts gepusht. Bitte Claude Bescheid geben."; exit 1; }
+git add -- src/lib/airbag.ts src/lib/airbag-band.ts src/lib/airbag-seite.ts src/components/AirbagHeroBadge.tsx src/components/AirbagHinweis.tsx src/components/AirbagKachel.tsx src/components/AirbagFooterLink.tsx src/components/Footer.tsx src/app/sitemap.ts 'src/app/[locale]/veranstalter-airbag/page.tsx' || { echo "ABBRUCH: git add fehlgeschlagen"; exit 1; }
+echo "Vorgemerkt:"; git diff --cached --stat
+git commit -m "Veranstalter-Airbag: eigene Seite /veranstalter-airbag (DE/EN) statt Link auf xmedia24.com" \
+  -m "Eigene Texte aus Sicht der Band (Sie-Form, anderer Aufbau, FAQ mit JSON-LD), Handout aus dem CRM, Footer-Link, Sitemap. Nur sichtbar, wenn bands.veranstalter_airbag_enabled = true; sonst Weiterleitung auf /veranstalter." \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" \
+  -m "Claude-Session: https://claude.ai/code/session_019NqrotnCov5sUppQiRVVnc" || { echo "ABBRUCH: Commit fehlgeschlagen"; exit 1; }
+git push origin main && echo "GitHub aktualisiert: $(git log --oneline -1)" || { echo "FEHLER beim Push"; exit 1; }
+echo "ERGEBNIS=OK"
+echo "Hostinger baut jetzt neu (2-3 Min.). Danach vips-partyband.de/veranstalter-airbag aufrufen."
+echo "Bei Fehler 503: hPanel -> Ressourcennutzung -> Laufende Prozesse stoppen."
+mv "$SELF" "$SELF.erledigt" && echo "Skript umbenannt in .erledigt"
+} 2>&1 | tee -a "$LOG"
+echo; read -p "Fertig. Enter zum Schließen"

@@ -1,0 +1,36 @@
+#!/bin/bash
+# V.I.P.S. Partyband: Veranstalter-Airbag – Fair Play auf der Startseite (03.12.2026, Freigabe Dirk).
+#  - Badge oben rechts im Hero (Link auf xmedia24.com/veranstalter-airbag, neuer Tab)
+#  - Hinweis-Kasten ganz unten über dem Footer (Claim, Slogan, Kurztext, "Mehr erfahren")
+#  - Texte: Deutsch in Sie-Fassung, Englisch auf /en (zentral in src/lib/airbag.ts)
+#  - /veranstalter: sechste Kachel "Veranstalter-Airbag – Fair Play" bei "Unsere Leistungen für Ihr Event"
+#  - Ein/Aus nur im CRM: Band → "Veranstalter-Airbag auf Websites bewerben" (wirkt nach wenigen Minuten)
+# Formulare, API, Termine, Datenbank und n8n sind NICHT geändert.
+# Weg: Mac -> GitHub (main) -> Hostinger baut automatisch. Rückweg: git revert des Commits.
+# Nur EINE Website gleichzeitig deployen (Hostinger-Prozesslimit): zwischen HBR und VIPS ca. 3 Min. warten.
+# Nach Erfolg benennt sich dieses Skript selbst in .erledigt um.
+BASE="$HOME/Documents/Claude/Projects/x-media"
+REPO="$BASE/website-vips-partyband"
+LOG="$REPO/_veranstalter-airbag.log"
+EXPECT=2c17fd5125cdc5e1b1bb88dd6e0f31e2a4e5a75f
+SELF="$0"
+{
+echo "=== VERANSTALTER-AIRBAG $(date) ==="
+cd "$REPO" || { echo "Ordner fehlt"; exit 1; }
+find .git -name "*.lock" -mmin +5 -print -delete 2>/dev/null
+[ "$(git branch --show-current)" = "main" ] || { echo "ABBRUCH: nicht auf Branch main."; exit 1; }
+git fetch origin || { echo "ABBRUCH: GitHub nicht erreichbar"; exit 1; }
+[ "$(git rev-parse origin/main)" = "$EXPECT" ] || { echo "ABBRUCH: Auf GitHub gibt es neuere Änderungen. Nichts gepusht. Bitte Claude Bescheid geben."; exit 1; }
+git add -- src/lib/airbag.ts src/components/AirbagHeroBadge.tsx src/components/AirbagHinweis.tsx src/components/AirbagKachel.tsx src/components/Hero.tsx 'src/app/[locale]/page.tsx' 'src/app/[locale]/veranstalter/page.tsx' || { echo "ABBRUCH: git add fehlgeschlagen"; exit 1; }
+echo "Vorgemerkt:"; git diff --cached --stat
+git commit -m "Veranstalter-Airbag: Badge im Hero, Hinweis ueber dem Footer, Kachel auf /veranstalter, gesteuert ueber CRM (bands.veranstalter_airbag_enabled)" \
+  -m "Badge und Infoseite zentral auf xmedia24.com. Nichts anzeigen, wenn nicht true oder Abfrage scheitert. Deutsch in Sie-Fassung, Englisch fuer /en; Texte zentral in src/lib/airbag.ts." \
+  -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" \
+  -m "Claude-Session: https://claude.ai/code/session_019NqrotnCov5sUppQiRVVnc" || { echo "ABBRUCH: Commit fehlgeschlagen"; exit 1; }
+git push origin main && echo "GitHub aktualisiert: $(git log --oneline -1)" || { echo "FEHLER beim Push"; exit 1; }
+echo "ERGEBNIS=OK"
+echo "Hostinger baut jetzt neu (2-3 Min.). Danach vips-partyband.de aufrufen: Badge oben rechts, Hinweis ganz unten."
+echo "Bei Fehler 503: hPanel -> Ressourcennutzung -> Laufende Prozesse stoppen."
+mv "$SELF" "$SELF.erledigt" && echo "Skript umbenannt in .erledigt"
+} 2>&1 | tee -a "$LOG"
+echo; read -p "Fertig. Enter zum Schließen"
